@@ -1,0 +1,50 @@
+{
+  "description": "Dataset aberto e validado de editais de concursos públicos do Brasil (órgão, cargo, banca, vagas, datas e fonte oficial), com API JS, explorador web e servidor MCP.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./src/index.js",
+      "types": "./src/index.d.ts"
+    },
+    "./data/bancas.json": "./data/bancas.json",
+    "./data/cargos.json": "./data/cargos.json",
+    "./data/editais.json": "./data/editais.json",
+    "./data/index.json": "./data/index.json",
+    "./schema/edital.schema.json": "./schema/edital.schema.json"
+  },
+  "files": [
+    "data",
+    "schema",
+    "src",
+    "mcp",
+    "index.html",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "concursos",
+    "editais",
+    "brasil",
+    "dataset",
+    "open-data",
+    "mcp"
+  ],
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "concursos-br-data",
+  "scripts": {
+    "build:derived": "python3 scripts/build-derived.py",
+    "mcp": "node mcp/server.mjs",
+    "serve": "python3 -m http.server 8000",
+    "test": "python3 -m unittest discover -s tests -p 'test_*.py' && node --test tests/api.test.mjs tests/mcp.test.mjs",
+    "test:js": "node --test tests/api.test.mjs tests/mcp.test.mjs",
+    "test:py": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "validate": "python3 scripts/validate.py"
+  },
+  "type": "module",
+  "types": "src/index.d.ts",
+  "version": "0.1.0"
+}

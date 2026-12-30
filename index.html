@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>concursos-br-data — explorador de editais</title>
+<meta name="description" content="Explorador estático do dataset aberto de editais de concursos públicos do Brasil: órgão, cargo, banca, vagas, datas e fonte oficial.">
+<style>
+  :root { color-scheme: light dark; --borda: #8886; --destaque: #b58900; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         margin: 0 auto; max-width: 960px; padding: 1rem; line-height: 1.45; }
+  header h1 { margin-bottom: .25rem; }
+  .sub { opacity: .8; margin-top: 0; }
+  .controles { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
+  .controles input[type="search"] { flex: 1 1 240px; }
+  input, select { padding: .5rem; border: 1px solid var(--borda);
+                  border-radius: .5rem; font: inherit; background: transparent; color: inherit; }
+  .grade { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .card { border: 1px solid var(--borda); border-radius: .75rem; padding: 1rem; }
+  .card h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+  .selo { display: inline-block; border: 1px solid var(--destaque); color: var(--destaque);
+          border-radius: 999px; padding: 0 .5rem; font-size: .8rem; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .75rem; margin: .75rem 0; }
+  dt { font-weight: 600; } dd { margin: 0; }
+  .notas { font-size: .9rem; opacity: .85; }
+  footer { margin-top: 2rem; font-size: .9rem; opacity: .8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>concursos-br-data</h1>
+  <p class="sub">Editais de concursos públicos do Brasil em dados abertos —
+  órgão, cargo, banca, vagas, datas e <strong>fonte oficial</strong> em cada ficha.
+  Campo incerto aparece como “não informado” (no JSON é <code>null</code>), nunca como chute.</p>
+  <p id="resumo" aria-live="polite"></p>
+</header>
+
+<div class="controles" role="search">
+  <input type="search" id="busca" placeholder="Buscar: guarda, cebraspe, imperatriz…"
+         aria-label="Buscar editais">
+  <select id="filtro-status" aria-label="Filtrar por status">
+    <option value="">Todos os status</option>
+  </select>
+  <select id="filtro-uf" aria-label="Filtrar por UF">
+    <option value="">Todas as UFs</option>
+  </select>
+  <select id="filtro-banca" aria-label="Filtrar por banca">
+    <option value="">Todas as bancas</option>
+  </select>
+</div>
+
+<main id="resultados" class="grade"></main>
+<p id="vazio" hidden>Nenhum edital casa com a busca/filtros atuais.</p>
+
+<footer>
+  <p>Dataset: <a href="data/editais.json">data/editais.json</a> ·
+  Schema: <a href="schema/edital.schema.json">schema/edital.schema.json</a> ·
+  Licença MIT. Confira sempre o edital na fonte oficial antes de se inscrever
+  ou pagar qualquer taxa — datas podem mudar por retificação.</p>
+</footer>
+
+<script>
+/* FALLBACK-DATA:START (gerado por scripts/build-derived.py; não edite à mão) */
+const FALLBACK_EDITAIS = [{"atualizado_em": "2026-12-30", "banca": "FSADU (Fundação Sousândrade de Apoio ao Desenvolvimento da UFMA)", "cargo": "Guarda Municipal", "data_prova": "2027-04-04", "data_publicacao": "2026-12-28", "edital_numero": "001/2026", "escolaridade": "ensino médio", "esfera": "municipal", "fontes": [{"acessado_em": "2026-12-30", "titulo": "Prefeitura de Imperatriz — lançamento do edital da Guarda Municipal (30 vagas imediatas + 50 CR, FSADU, prova 04/04/2027)", "url": "http://imperatriz.ma.gov.br/noticias/prefeitura-de-imperatriz-lanca-edital-de-concurso-para-a-guarda-municipal-com-30-vagas-imediatas.html"}, {"acessado_em": "2026-12-30", "titulo": "FSADU Concursos — central de concursos (inscrição indicada pela Prefeitura)", "url": "https://www.fsaduconcursos.org.br/c/central/"}], "id": "gmi-imperatriz-2026-guarda-municipal", "inscricoes": {"fim": "2027-03-08", "inicio": "2027-01-18"}, "link_oficial": "https://www.fsaduconcursos.org.br/c/central/", "municipio": "Imperatriz", "notas": "salario_brl é a remuneração-base (R$ 2.833,21, jornada de até 42h/semana); adicional de risco de morte de 100% citado nas fontes não está somado aqui — confira o edital. Inscrições das 10h de 18/01/2027 às 17h de 08/03/2027 (horário do Maranhão), taxa R$ 110,00. Distribuição das vagas por cargo/sexo e requisitos completos: somente no edital oficial na FSADU.", "orgao": "Prefeitura Municipal de Imperatriz — Guarda Municipal de Imperatriz", "orgao_sigla": "GMI", "requisitos_resumo": null, "salario_brl": 2833.21, "status": "edital_publicado", "taxa_inscricao_brl": 110.0, "uf": "MA", "vagas_cadastro_reserva": 50, "vagas_imediatas": 30}, {"atualizado_em": "2026-12-30", "banca": "Cebraspe", "cargo": "Oficial Investigador de Polícia Civil", "data_prova": "2027-04-25", "data_publicacao": "2026-12-17", "edital_numero": "1/2026", "escolaridade": "nível superior (qualquer área)", "esfera": "estadual", "fontes": [{"acessado_em": "2026-12-30", "titulo": "Cebraspe — concursos novos (PC TO 26 OFICIAL: 323 vagas, até R$ 7.917,97)", "url": "https://www.cebraspe.org.br/concursos/novos"}, {"acessado_em": "2026-12-30", "titulo": "Cebraspe — página oficial do concurso PC-TO Oficial Investigador (pc_to_26_oficial)", "url": "https://www.cebraspe.org.br/concursos/pc_to_26_oficial"}], "id": "pc-to-2026-oficial-investigador", "inscricoes": {"fim": "2027-02-01", "inicio": "2027-01-11"}, "link_oficial": "https://www.cebraspe.org.br/concursos/pc_to_26_oficial", "municipio": null, "notas": "Edital nº 1 – PCTO – Oficial Investigador, de 17/12/2026. 323 vagas imediatas, sem cadastro de reserva segundo as fontes consultadas (por isso vagas_cadastro_reserva=0). Inscrições das 10h de 11/01/2027 às 18h de 01/02/2027 (horário de Brasília), taxa R$ 220,00. Provas objetiva e discursiva previstas para 25/04/2027 em Araguaína, Gurupi e Palmas (TO); datas previstas podem mudar por retificação — confira o Cebraspe.", "orgao": "Polícia Civil do Estado do Tocantins", "orgao_sigla": "PC-TO", "requisitos_resumo": "Graduação em qualquer área e CNH categoria B (resumo; o edital oficial prevalece).", "salario_brl": 7917.97, "status": "edital_publicado", "taxa_inscricao_brl": 220.0, "uf": "TO", "vagas_cadastro_reserva": 0, "vagas_imediatas": 323}, {"atualizado_em": "2026-12-30", "banca": null, "cargo": null, "data_prova": null, "data_publicacao": null, "edital_numero": null, "escolaridade": null, "esfera": "federal", "fontes": [{"acessado_em": "2026-12-30", "titulo": "Polícia Federal (gov.br) — página oficial de concursos", "url": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos"}], "id": "pf-sem-edital-2026", "inscricoes": {"fim": null, "inicio": null}, "link_oficial": "https://www.gov.br/pf/pt-br/acesso-a-informacao/servidores/concursos", "municipio": null, "notas": "Até 30/12/2026 não foi localizado edital novo nem autorização de novo concurso PF nas fontes consultadas; por isso banca, vagas, salário, inscrições e prova são null (não inventar). O concurso policial de 2025 foi homologado em setembro de 2026 e a página oficial acima é onde um edital novo apareceria. Pedido de vagas, criação de cargos ou convocação de excedentes não é edital.", "orgao": "Polícia Federal", "orgao_sigla": "PF", "requisitos_resumo": null, "salario_brl": null, "status": "sem_edital", "taxa_inscricao_brl": null, "uf": null, "vagas_cadastro_reserva": null, "vagas_imediatas": null}, {"atualizado_em": "2026-12-30", "banca": null, "cargo": null, "data_prova": null, "data_publicacao": null, "edital_numero": null, "escolaridade": null, "esfera": "federal", "fontes": [{"acessado_em": "2026-12-30", "titulo": "Polícia Rodoviária Federal (gov.br) — concursos e seleções (página oficial)", "url": "https://www.gov.br/prf/pt-br/acesso-a-informacao/servidores/concursos-e-selecoes"}], "id": "prf-sem-edital-2026", "inscricoes": {"fim": null, "inicio": null}, "link_oficial": "https://www.gov.br/prf/pt-br/acesso-a-informacao/servidores/concursos-e-selecoes", "municipio": null, "notas": "Até 30/12/2026 não foi localizado edital nem autorização de novo concurso PRF nas fontes consultadas; por isso banca, vagas, salário, inscrições e prova são null (não inventar). Números de vagas apenas solicitadas/pedidas em análise não são vagas de edital e não entram em vagas_imediatas. A página oficial acima é onde um edital novo apareceria; desconfie de site de inscrição fora de gov.br/prf ou da banca oficial.", "orgao": "Polícia Rodoviária Federal", "orgao_sigla": "PRF", "requisitos_resumo": null, "salario_brl": null, "status": "sem_edital", "taxa_inscricao_brl": null, "uf": null, "vagas_cadastro_reserva": null, "vagas_imediatas": null}];
+/* FALLBACK-DATA:END */
+
+const normalizar = (t) => String(t ?? "").normalize("NFD")
+  .replace(/[̀-ͯ]/g, "").toLowerCase();
+const fmtData = (iso) => iso ? iso.split("-").reverse().join("/") : "não informado";
+const fmtBRL = (v) => v == null ? "não informado"
+  : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let editais = FALLBACK_EDITAIS;
+
+function preencherFiltro(id, valores) {
+  const sel = document.getElementById(id);
+  for (const v of [...new Set(valores.filter(Boolean))].sort()) {
+    const opt = document.createElement("option");
+    opt.value = v; opt.textContent = v; sel.appendChild(opt);
+  }
+}
+
+function card(e) {
+  const vagas = e.vagas_imediatas == null ? "não informado"
+    : e.vagas_imediatas + (e.vagas_cadastro_reserva
+        ? ` + ${e.vagas_cadastro_reserva} cadastro de reserva` : "");
+  const insc = e.inscricoes?.inicio
+    ? `${fmtData(e.inscricoes.inicio)} a ${fmtData(e.inscricoes.fim)}` : "não informado";
+  const fontes = e.fontes.map((f) =>
+    `<li><a href="${esc(f.url)}" rel="noopener">${esc(f.titulo)}</a>
+     (acessado em ${fmtData(f.acessado_em)})</li>`).join("");
+  return `<article class="card">
+    <span class="selo">${esc(e.status.replaceAll("_", " "))}</span>
+    <h2>${esc(e.orgao_sigla ?? e.orgao)}${e.cargo ? " — " + esc(e.cargo) : ""}</h2>
+    <div>${esc(e.orgao)}</div>
+    <dl>
+      <dt>Banca</dt><dd>${esc(e.banca ?? "não informada")}</dd>
+      <dt>Edital</dt><dd>${esc(e.edital_numero ?? "não informado")}</dd>
+      <dt>Vagas</dt><dd>${esc(vagas)}</dd>
+      <dt>Salário</dt><dd>${esc(fmtBRL(e.salario_brl))}</dd>
+      <dt>Taxa</dt><dd>${esc(fmtBRL(e.taxa_inscricao_brl))}</dd>
+      <dt>Inscrições</dt><dd>${esc(insc)}</dd>
+      <dt>Prova</dt><dd>${esc(fmtData(e.data_prova))}</dd>
+      <dt>Local</dt><dd>${esc([e.municipio, e.uf].filter(Boolean).join("/") || "não informado")}</dd>
+    </dl>
+    <p class="notas">${esc(e.notas)}</p>
+    <p><a href="${esc(e.link_oficial)}" rel="noopener">Página oficial do concurso</a></p>
+    <details><summary>Fontes oficiais</summary><ul>${fontes}</ul></details>
+  </article>`;
+}
+
+function renderizar() {
+  const termo = normalizar(document.getElementById("busca").value);
+  const status = document.getElementById("filtro-status").value;
+  const uf = document.getElementById("filtro-uf").value;
+  const banca = document.getElementById("filtro-banca").value;
+  const filtrados = editais.filter((e) => {
+    if (status && e.status !== status) return false;
+    if (uf && e.uf !== uf) return false;
+    if (banca && e.banca !== banca) return false;
+    if (!termo) return true;
+    const texto = normalizar([e.id, e.orgao, e.orgao_sigla, e.cargo, e.banca,
+      e.municipio, e.uf, e.status, e.notas].filter(Boolean).join(" "));
+    return termo.split(/\s+/).every((t) => texto.includes(t));
+  });
+  document.getElementById("resultados").innerHTML = filtrados.map(card).join("");
+  document.getElementById("vazio").hidden = filtrados.length > 0;
+  const atualizado = editais.reduce(
+    (max, e) => e.atualizado_em > max ? e.atualizado_em : max, "");
+  document.getElementById("resumo").textContent =
+    `${filtrados.length} de ${editais.length} edital(is) · atualizado em ${fmtData(atualizado)}`;
+}
+
+async function iniciar() {
+  try {
+    const resp = await fetch("data/editais.json");
+    if (resp.ok) editais = await resp.json();
+  } catch { /* file:// ou offline: usa o fallback embutido */ }
+  preencherFiltro("filtro-status", editais.map((e) => e.status));
+  preencherFiltro("filtro-uf", editais.map((e) => e.uf));
+  preencherFiltro("filtro-banca", editais.map((e) => e.banca));
+  for (const id of ["busca", "filtro-status", "filtro-uf", "filtro-banca"]) {
+    document.getElementById(id).addEventListener("input", renderizar);
+  }
+  renderizar();
+}
+iniciar();
+</script>
+</body>
+</html>
