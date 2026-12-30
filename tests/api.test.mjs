@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  normalizar, buscar, filtrar, porId, listarBancas, listarCargos,
+  proximasProvas, inscricoesAbertasEm, estatisticas,
+} from "../src/index.js";
+
+const editais = JSON.parse(
+  readFileSync(new URL("../data/editais.json", import.meta.url), "utf8"));
+
+test("dataset carrega e tem as fichas esperadas", () => {
+  assert.ok(editais.length >= 4);
+  assert.ok(porId(editais, "gmi-imperatriz-2026-guarda-municipal"));
+  assert.ok(porId(editais, "pc-to-2026-oficial-investigador"));
+  assert.equal(porId(editais, "nao-existe"), null);
+});
+
+test("normalizar remove acentos e caixa", () => {
+  assert.equal(normalizar("Polícia ÍMPAR"), "policia impar");
+  assert.equal(normalizar(null), "");
+});
+
+test("buscar casa todos os termos, sem acento", () => {
+  assert.deepEqual(
+    buscar(editais, "guarda imperatriz").map((e) => e.id),
+    ["gmi-imperatriz-2026-guarda-municipal"]);
+  // "policia" + "federal" aparece na PF e na PRF (Polícia Rodoviária Federal)
+  assert.deepEqual(buscar(editais, "policia federal").map((e) => e.orgao_sigla).sort(),
+    ["PF", "PRF"]);
+  assert.deepEqual(buscar(editais, "rodoviaria").map((e) => e.orgao_sigla), ["PRF"]);
+  assert.equal(buscar(editais, "").length, editais.length);
+  assert.equal(buscar(editais, "termo-que-nao-existe").length, 0);
+});
+
+test("filtrar por uf/status/esfera", () => {
+  assert.deepEqual(filtrar(editais, { uf: "ma" }).map((e) => e.orgao_sigla), ["GMI"]);
+  assert.equal(filtrar(editais, { status: "sem_edital" }).length, 2);
+  assert.equal(filtrar(editais, { esfera: "federal" }).length, 2);
+  assert.equal(filtrar(editais, { uf: "MA", status: "sem_edital" }).length, 0);
+});
+
+test("filtrar por banca (substring) e salário mínimo; null não casa", () => {
+  assert.deepEqual(filtrar(editais, { banca: "cebraspe" }).map((e) => e.orgao_sigla), ["PC-TO"]);
+  assert.deepEqual(filtrar(editais, { salarioMinimo: 5000 }).map((e) => e.orgao_sigla), ["PC-TO"]);
+  assert.equal(filtrar(editais, { vagasMinimas: 1 }).length, 2);
+});
+
+test("filtrar por janela de prova", () => {
+  assert.deepEqual(
+    filtrar(editais, { provaDe: "2027-04-01", provaAte: "2027-04-30" })
+      .map((e) => e.orgao_sigla),
+    ["GMI", "PC-TO"]);
+  assert.equal(filtrar(editais, { provaAte: "2027-01-01" }).length, 0);
+});
+
+test("listarBancas e listarCargos ignoram null", () => {
+  const bancas = listarBancas(editais);
+  assert.ok(bancas.some((b) => b.nome === "Cebraspe" && b.total_editais === 1));
+  assert.ok(bancas.every((b) => b.nome));
+  const cargos = listarCargos(editais);
+  assert.ok(cargos.some((c) => c.cargo === "Guarda Municipal"));
+  assert.ok(cargos.every((c) => c.cargo));
+});
+
+test("proximasProvas ordena e respeita a referência", () => {
+  assert.deepEqual(
+    proximasProvas(editais, "2027-01-01").map((e) => e.data_prova),
+    ["2027-04-04", "2027-04-25"]);
+  assert.equal(proximasProvas(editais, "2028-01-01").length, 0);
+});
+
+test("inscricoesAbertasEm usa a janela início–fim", () => {
+  assert.deepEqual(
+    inscricoesAbertasEm(editais, "2027-01-20").map((e) => e.orgao_sigla).sort(),
+    ["GMI", "PC-TO"]);
+  assert.deepEqual(
+    inscricoesAbertasEm(editais, "2027-02-15").map((e) => e.orgao_sigla),
+    ["GMI"]);
+  assert.equal(inscricoesAbertasEm(editais, "2026-12-30").length, 0);
+});
+
+test("estatisticas soma só vagas conhecidas", () => {
+  const s = estatisticas(editais);
+  assert.equal(s.total, editais.length);
+  assert.equal(s.vagasImediatasConhecidas, 30 + 323);
+  assert.equal(s.porStatus.sem_edital, 2);
+  assert.equal(s.atualizadoEm, "2026-12-30");
+});
+
+test("funções não mutam a entrada", () => {
+  const antes = JSON.stringify(editais);
+  buscar(editais, "guarda");
+  filtrar(editais, { uf: "MA" });
+  proximasProvas(editais, "2027-01-01");
+  assert.equal(JSON.stringify(editais), antes);
+});
